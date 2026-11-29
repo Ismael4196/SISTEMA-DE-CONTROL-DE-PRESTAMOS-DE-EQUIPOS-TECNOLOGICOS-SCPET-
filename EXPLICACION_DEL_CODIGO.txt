@@ -1,0 +1,184 @@
+EXPLICACION DEL CODIGO DEL SISTEMA SCPET
+========================================
+
+1. OBJETIVO DEL PROGRAMA
+------------------------
+SCPET es una aplicacion de escritorio hecha en C++ con Qt. Permite llevar
+un control sencillo de tablets, laptops y accesorios: registrar unidades,
+prestar equipos, anotar devoluciones, consultar el inventario y registrar
+reparaciones.
+
+La aplicacion separa la interfaz visual de las reglas del sistema. La
+ventana muestra formularios y tablas; la clase ScpetModel calcula y guarda
+los datos mientras el programa esta abierto.
+
+
+2. ARCHIVOS DEL PROYECTO
+------------------------
+
+main.cpp
+Es el punto de entrada. Crea QApplication, que administra la aplicacion Qt,
+crea la ventana MainWindow, la muestra y ejecuta el ciclo de eventos con
+application.exec(). Ese ciclo permite que la ventana responda a clics y
+otras acciones.
+
+mainwindow.h
+Declara la clase MainWindow y sus funciones. Tambien declara los controles
+de la interfaz, como listas desplegables, campos de texto, tablas y
+etiquetas. La variable model_ contiene el modelo de datos ScpetModel que
+usa la ventana.
+
+mainwindow.cpp
+Construye la ventana, sus cinco pestañas y los controles de cada pestaña.
+Tambien conecta los botones con las funciones que registran equipos,
+prestamos, devoluciones y reparaciones. Al final, actualiza las tablas y
+los indicadores que ve el usuario.
+
+scpetmodel.h
+Declara las estructuras y la clase que representan los datos y las reglas
+del sistema:
+
+- EquipmentType identifica Tablet, Laptop o Accessory.
+- ReturnCondition identifica una devolucion Good, Damaged o Lost.
+- InventoryCounts guarda las cantidades disponibles, prestadas, dañadas
+  y perdidas de un tipo de equipo.
+- LoanRecord guarda el estado y los datos de un prestamo.
+- ScpetModel ofrece operaciones para registrar y consultar esos datos.
+
+scpetmodel.cpp
+Implementa las reglas del inventario y los prestamos, incluyendo las
+validaciones de datos y los cambios de cantidades.
+
+CMakeLists.txt
+Indica a CMake como compilar el proyecto. El programa requiere C++17,
+CMake 3.21 o posterior y Qt 6.2 o posterior con el componente Widgets.
+
+README.md
+Contiene instrucciones resumidas para conocer, compilar y ejecutar el
+proyecto.
+
+.gitignore
+Evita que Git publique archivos generados al compilar y configuraciones
+locales del editor.
+
+
+3. COMO ESTA ORGANIZADA LA VENTANA
+----------------------------------
+MainWindow crea una ventana principal con un titulo, un resumen de
+cantidades y cinco pestañas:
+
+Equipos
+Permite seleccionar el tipo de equipo y la cantidad que se desea agregar.
+Antes de registrar, el sistema pide confirmacion. La tabla muestra las
+unidades disponibles, prestadas, dañadas, perdidas y el total.
+
+Prestamos
+Permite elegir el tipo de equipo e introducir nombre, apellido, cedula y
+correo del estudiante. Muestra cuantas unidades de ese tipo estan
+disponibles. Valida la informacion y solicita confirmacion antes de crear
+el prestamo.
+
+Devoluciones
+Permite indicar el numero del prestamo, la cedula del estudiante y la
+condicion del equipo devuelto. La cedula debe coincidir con la registrada
+en el prestamo.
+
+Consultas
+Muestra el inventario general y los prestamos activos. El boton de
+actualizacion vuelve a cargar la informacion actual del modelo.
+
+Mantenimiento
+Permite seleccionar un tipo de equipo y registrar la reparacion de una
+unidad dañada. Al repararla, vuelve a estar disponible.
+
+Las funciones createEquipmentTab(), createLoanTab(), createReturnTab(),
+createConsultationTab() y createMaintenanceTab() construyen cada pestaña.
+Las funciones registerEquipment(), registerLoan(), registerReturn() y
+repairEquipment() procesan las acciones de los botones.
+
+
+4. COMO SE GUARDAN LOS DATOS
+----------------------------
+ScpetModel tiene tres inventarios independientes: tablets_, laptops_ y
+accessories_. Cada InventoryCounts comienza con 5 unidades disponibles y
+cero prestadas, dañadas o perdidas.
+
+El total de cada categoria se calcula sumando las cuatro cantidades:
+
+    disponibles + prestadas + dañadas + perdidas
+
+Los prestamos se guardan en cinco espacios fijos: loan1_ hasta loan5_.
+Por eso solo puede haber cinco prestamos activos al mismo tiempo. Cuando
+se devuelve un equipo, el espacio del prestamo se libera y puede volver
+a utilizarse. El numero del prestamo se incrementa cada vez que se crea
+uno nuevo.
+
+El modelo tambien mantiene contadores de prestamos creados, devoluciones
+y prestamos activos. La informacion existe solamente en memoria: al
+cerrar la aplicacion, los cambios se pierden y los inventarios vuelven a
+sus cantidades iniciales.
+
+
+5. FLUJO DE LAS OPERACIONES
+---------------------------
+
+Registro de equipos
+addEquipment() comprueba que la cantidad este entre 1 y 1000. Si es
+valida, suma esas unidades a la cantidad disponible del tipo elegido.
+
+Registro de prestamo
+validateLoan() comprueba que:
+- El nombre y el apellido no esten vacios.
+- La cedula tenga entre 4 y 20 digitos; puede incluir guiones.
+- El correo tenga un formato basico con un solo signo @ y un punto
+  despues de este.
+- Exista un espacio para un prestamo activo y haya unidades disponibles.
+
+Si pasa las comprobaciones, registerLoan() crea el registro, reduce en
+uno las unidades disponibles y aumenta en uno las unidades prestadas y
+los prestamos activos.
+
+Devolucion
+validateReturn() confirma que el prestamo siga activo y que la cedula
+coincida. registerReturn() reduce las unidades prestadas y clasifica la
+unidad como disponible, dañada o perdida. Despues libera el espacio del
+prestamo y actualiza los contadores.
+
+Reparacion
+repairEquipment() solo puede reparar una unidad si hay unidades dañadas
+de ese tipo. Resta una unidad dañada y agrega una disponible.
+
+
+6. ACTUALIZACION DE LA INTERFAZ
+-------------------------------
+refreshViews() vuelve a llenar las tablas de inventario y prestamos
+activos, y actualiza el resumen superior. Se llama despues de operaciones
+que cambian los datos y desde el boton de consultas.
+
+updateLoanAvailability() actualiza la etiqueta que indica las unidades
+disponibles para el tipo seleccionado en la pestaña de prestamos.
+
+Algunas funciones de apoyo en mainwindow.cpp crean listas desplegables y
+tablas de solo lectura, escriben valores en celdas y muestran cuadros de
+confirmacion.
+
+
+7. COMPILAR Y EJECUTAR
+----------------------
+Con CMake, desde la carpeta del proyecto:
+
+    cmake -S . -B build
+    cmake --build build
+
+Despues se ejecuta el programa Ejercicio1Qt generado dentro de la carpeta
+de compilacion. Si CMake no encuentra Qt automaticamente, se debe indicar
+la carpeta de instalacion de Qt usando CMAKE_PREFIX_PATH. En Windows, Qt
+tambien debe estar disponible en PATH para ejecutar la aplicacion.
+
+
+8. LIMITACIONES ACTUALES
+------------------------
+- Los datos no se guardan en archivos ni en una base de datos.
+- El sistema permite como maximo cinco prestamos activos.
+- La validacion del correo es basica; no verifica que la direccion exista.
+- El inventario inicial contiene cinco unidades de cada tipo.
